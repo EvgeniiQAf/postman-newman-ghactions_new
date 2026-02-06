@@ -1,0 +1,40 @@
+name: Newman API Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Start mock API
+        run: |
+          npm run tern-on-api &
+          sleep 3
+
+      - name: Run Newman tests
+        run: |
+          mkdir -p newman
+          npx newman run store_api_tests.postman_collection.json \
+            -e local.postman_environment.json \
+            -r htmlextra \
+            --reporter-htmlextra-export newman/index.html || true
+
+      - name: Deploy report to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: newman
